@@ -1,0 +1,53 @@
+# EVE MCP Server Setup
+
+## Prerequisites
+- Docker & Docker Compose installed
+- EVE developer application with OAuth2 credentials ([create one here](https://developers.eveonline.com/))
+
+## Environment Setup
+
+1. Copy `.env.example` to `.env`
+2. Fill in your `EVE_CLIENT_ID` and `EVE_CLIENT_SECRET`
+3. Add desired ESI scopes to `EVE_SCOPES` (space-separated)
+
+Available scopes are listed in `.env.example`.
+
+## First Run (OAuth2 Login)
+
+On first run, the server opens your browser for EVE SSO login:
+
+```bash
+docker compose run --rm eve
+```
+
+After login, your token is saved to `tokens/token.json` and persists across restarts via the volume mount.
+
+## Claude Desktop
+
+Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+
+```json
+{
+  "mcpServers": {
+    "eve": {
+      "command": "docker",
+      "args": ["compose", "-f", "/absolute/path/to/eve/docker-compose.yml", "run", "--rm", "eve"]
+    }
+  }
+}
+```
+
+Replace `/absolute/path/to/eve` with the actual path to this repository.
+
+## Claude Code
+
+```bash
+claude mcp add eve -- docker compose -f /absolute/path/to/eve/docker-compose.yml run --rm eve
+```
+
+## Adding More ESI Scopes
+
+1. Update your EVE developer application to include new scopes
+2. Update `EVE_SCOPES` in `.env`
+3. Delete `tokens/token.json` to force re-authentication
+4. Run the server again to complete the new OAuth2 flow
