@@ -1,0 +1,8 @@
+services:
+  eve:
+    build: .
+    stdin_open: true
+    tty: true
+    env_file: .env
+    volumes:
+      - ./tokens:/app/tokens
