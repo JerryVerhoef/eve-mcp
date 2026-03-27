@@ -1,4 +1,3 @@
-import asyncio
 from fastmcp import FastMCP
 from eve.token_manager import get_client
 from eve.esi import assets, skills, wallet, mail, market

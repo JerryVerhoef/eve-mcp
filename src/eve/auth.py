@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import json
+import os
 import secrets
 import time
 import urllib.parse
@@ -17,7 +18,8 @@ def is_token_expired(token: dict, buffer_seconds: int = 60) -> bool:
 
 def save_token(token: dict, path: str) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w") as f:
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
         json.dump(token, f)
 
 
@@ -63,7 +65,7 @@ def build_auth_url(
     callback_url: str,
     scopes: list[str],
     sso_url: str,
-) -> tuple[str, str]:
+) -> tuple[str, str, str]:
     verifier, challenge = _generate_pkce_pair()
     state = secrets.token_urlsafe(16)
     params = {
@@ -76,7 +78,7 @@ def build_auth_url(
         "code_challenge_method": "S256",
     }
     url = f"{sso_url}/authorize?{urllib.parse.urlencode(params)}"
-    return url, verifier
+    return url, verifier, state
 
 
 async def exchange_code_for_token(
@@ -85,6 +87,7 @@ async def exchange_code_for_token(
     client_id: str,
     client_secret: str,
     token_url: str,
+    callback_url: str,
 ) -> dict:
     async with httpx.AsyncClient() as client:
         response = await client.post(
@@ -92,7 +95,7 @@ async def exchange_code_for_token(
             data={
                 "grant_type": "authorization_code",
                 "code": code,
-                "redirect_uri": "http://localhost:8080/callback",
+                "redirect_uri": callback_url,
                 "client_id": client_id,
                 "client_secret": client_secret,
                 "code_verifier": verifier,
@@ -104,16 +107,18 @@ async def exchange_code_for_token(
         return data
 
 
-def _run_callback_server(port: int) -> str:
-    """Starts a temporary HTTP server to capture the OAuth2 callback code."""
-    received_code = []
+def _run_callback_server(port: int) -> tuple[str, str]:
+    """Starts a temporary HTTP server to capture the OAuth2 callback code and state."""
+    received: list[tuple[str, str]] = []
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             parsed = urllib.parse.urlparse(self.path)
             params = urllib.parse.parse_qs(parsed.query)
-            if "code" in params:
-                received_code.append(params["code"][0])
+            code = params.get("code", [""])[0]
+            state = params.get("state", [""])[0]
+            if code:
+                received.append((code, state))
             self.send_response(200)
             self.end_headers()
             self.wfile.write(b"Authorization complete. You can close this window.")
@@ -124,7 +129,7 @@ def _run_callback_server(port: int) -> str:
     server = HTTPServer(("localhost", port), Handler)
     server.handle_request()
     server.server_close()
-    return received_code[0] if received_code else ""
+    return received[0] if received else ("", "")
 
 
 async def run_initial_auth_flow(
@@ -138,18 +143,21 @@ async def run_initial_auth_flow(
 ) -> dict:
     """Full first-time OAuth2 flow. Opens browser, waits for callback, saves token."""
     port = int(urllib.parse.urlparse(callback_url).port or 8080)
-    url, verifier = build_auth_url(client_id, callback_url, scopes, sso_url)
+    url, verifier, expected_state = build_auth_url(client_id, callback_url, scopes, sso_url)
 
-    print(f"Opening browser for EVE SSO login...")
+    print("Opening browser for EVE SSO login...")
     webbrowser.open(url)
 
     print(f"Waiting for callback on port {port}...")
-    code = _run_callback_server(port)
+    code, received_state = _run_callback_server(port)
 
     if not code:
         raise RuntimeError("No authorization code received from EVE SSO callback.")
 
-    token = await exchange_code_for_token(code, verifier, client_id, client_secret, token_url)
+    if received_state != expected_state:
+        raise RuntimeError("OAuth2 state mismatch — possible CSRF attempt.")
+
+    token = await exchange_code_for_token(code, verifier, client_id, client_secret, token_url, callback_url)
     save_token(token, token_path)
     print("Authentication successful. Token saved.")
     return token

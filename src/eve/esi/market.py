@@ -7,7 +7,7 @@ async def get_market_orders(client: ESIClient) -> list:
 
 async def place_market_order(client: ESIClient, order: dict) -> dict:
     """
-    order dict fields: type_id, price, volume, is_buy_order, duration, station_id
+    order dict fields: type_id, price, volume_remain, is_buy_order, duration, station_id
     """
     return await client.post(f"/characters/{client.character_id}/orders/", order)
 
