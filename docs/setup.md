@@ -2,6 +2,7 @@
 
 ## Prerequisites
 - Docker & Docker Compose installed
+- Traefik v3 running on the `local-development_2solar-network` Docker network
 - EVE developer application with OAuth2 credentials ([create one here](https://developers.eveonline.com/))
 
 ## Environment Setup
@@ -9,8 +10,19 @@
 1. Copy `.env.example` to `.env`
 2. Fill in your `EVE_CLIENT_ID` and `EVE_CLIENT_SECRET`
 3. Add desired ESI scopes to `EVE_SCOPES` (space-separated)
+4. Set `EVE_CALLBACK_URL=http://eve.localhost/callback` (must match your EVE developer app)
 
 Available scopes are listed in `.env.example`.
+
+## EVE Developer App — Redirect URI
+
+In your [EVE developer application](https://developers.eveonline.com/), add the following as an allowed redirect URI:
+
+```
+http://eve.localhost/callback
+```
+
+This must match `EVE_CALLBACK_URL` in your `.env` exactly.
 
 ## First Run (OAuth2 Login)
 
@@ -20,11 +32,15 @@ Start the server:
 docker compose up
 ```
 
-The server will print a login URL to the terminal — open it in your browser, log in with your EVE account, and approve the requested scopes. EVE SSO will redirect to `localhost:8234`, which the server captures automatically.
+On first run the server prints a login URL in the terminal. Open it in your browser, log in with your EVE account, and approve the requested scopes. EVE SSO redirects to `http://eve.localhost/callback` (routed through Traefik), and the server shows:
 
-Once you see `Authentication successful. Token saved.`, the token is saved to `tokens/token.json` and reused on all future starts via the volume mount.
+```
+Authentication successful. Token saved.
+```
 
-Open `http://localhost:8000/` to verify the connection — you should see a green status dot and your character ID.
+The token is saved to `tokens/token.json` and reused on all future starts via the volume mount.
+
+Open `http://eve.localhost/` to verify the connection — you should see a green status dot and your character ID.
 
 ## Claude Desktop
 
@@ -34,7 +50,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 {
   "mcpServers": {
     "eve": {
-      "url": "http://localhost:8000/mcp"
+      "url": "http://eve.localhost/mcp"
     }
   }
 }
@@ -45,7 +61,7 @@ The server must be running (`docker compose up`) before connecting Claude Deskto
 ## Claude Code
 
 ```bash
-claude mcp add eve --transport http http://localhost:8000/mcp
+claude mcp add eve --transport http http://eve.localhost/mcp
 ```
 
 The server must be running (`docker compose up`) before connecting.

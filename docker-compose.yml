@@ -4,8 +4,17 @@ services:
     stdin_open: true
     tty: true
     env_file: .env
-    ports:
-      - "8000:8000"
-      - "8234:8234"
     volumes:
       - ./tokens:/app/tokens
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.eve.rule=Host(`eve.localhost`)"
+      - "traefik.http.routers.eve.entrypoints=web"
+      - "traefik.http.services.eve.loadbalancer.server.port=8000"
+
+networks:
+  traefik:
+    external: true
+    name: local-development_2solar-network

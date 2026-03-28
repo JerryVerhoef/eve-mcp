@@ -1,13 +1,37 @@
+import webbrowser
+from contextlib import asynccontextmanager
+
 from fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import JSONResponse, HTMLResponse
 
-from eve.token_manager import get_client
+from eve.token_manager import get_client, _auth_done
 from eve.esi import assets, skills, wallet, mail, market
 from eve import routes
 from eve.ui import get_ui_html
 
-mcp = FastMCP("eve")
+_pending_auth: dict = {}  # stores verifier + expected_state during OAuth flow
+
+
+@asynccontextmanager
+async def lifespan(app):
+    from eve.auth import load_token, build_auth_url
+    from eve.config import get_settings
+    settings = get_settings()
+    if load_token(settings.token_path) is None:
+        url, verifier, state = build_auth_url(
+            settings.client_id, settings.callback_url, settings.scope_list, settings.eve_sso_url
+        )
+        _pending_auth["verifier"] = verifier
+        _pending_auth["state"] = state
+        print(f"\nOpen this URL in your browser to log in:\n\n  {url}\n")
+        webbrowser.open(url)
+    else:
+        _auth_done.set()
+    yield
+
+
+mcp = FastMCP("eve", lifespan=lifespan)
 
 
 # ── MCP Tools ─────────────────────────────────────────────────────────────────
@@ -144,6 +168,30 @@ async def cancel_market_order(order_id: int, confirm: bool = False) -> dict:
     return {"status": "cancelled", "order_id": order_id}
 
 
+# ── OAuth2 Callback ────────────────────────────────────────────────────────────
+
+@mcp.custom_route("/callback", methods=["GET"])
+async def oauth_callback(request: Request) -> HTMLResponse:
+    from eve.auth import exchange_code_for_token, save_token
+    from eve.config import get_settings
+    settings = get_settings()
+    code = request.query_params.get("code", "")
+    state = request.query_params.get("state", "")
+    if not code:
+        return HTMLResponse("No authorization code received.", status_code=400)
+    if state != _pending_auth.get("state"):
+        return HTMLResponse("State mismatch — possible CSRF.", status_code=400)
+    token = await exchange_code_for_token(
+        code, _pending_auth["verifier"],
+        settings.client_id, settings.client_secret,
+        f"{settings.eve_sso_url}/token", settings.callback_url,
+    )
+    save_token(token, settings.token_path)
+    print("Authentication successful. Token saved.")
+    _auth_done.set()
+    return HTMLResponse("<h1>Authorization complete.</h1><p>You can close this window.</p>")
+
+
 # ── Web UI ─────────────────────────────────────────────────────────────────────
 
 @mcp.custom_route("/", methods=["GET"])
@@ -230,11 +278,5 @@ async def api_cancel_market_order(request: Request) -> JSONResponse:
 
 # ── Entry point ────────────────────────────────────────────────────────────────
 
-async def _startup_auth() -> None:
-    await get_client()
-
-
 def main():
-    import asyncio
-    asyncio.run(_startup_auth())
     mcp.run(transport="streamable-http", host="0.0.0.0", port=8000)

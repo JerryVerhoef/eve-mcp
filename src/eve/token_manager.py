@@ -1,7 +1,11 @@
+import asyncio
+
 import jwt
-from eve.auth import load_token, save_token, refresh_access_token, is_token_expired, run_initial_auth_flow
+from eve.auth import load_token, save_token, refresh_access_token, is_token_expired
 from eve.config import get_settings
 from eve.esi.client import ESIClient
+
+_auth_done = asyncio.Event()
 
 
 def _extract_character_id(access_token: str) -> int:
@@ -16,15 +20,10 @@ async def get_client() -> ESIClient:
     token = load_token(settings.token_path)
 
     if token is None:
-        token = await run_initial_auth_flow(
-            client_id=settings.client_id,
-            client_secret=settings.client_secret,
-            callback_url=settings.callback_url,
-            scopes=settings.scope_list,
-            sso_url=settings.eve_sso_url,
-            token_url=f"{settings.eve_sso_url}/token",
-            token_path=settings.token_path,
-        )
+        await _auth_done.wait()
+        token = load_token(settings.token_path)
+        if token is None:
+            raise RuntimeError("Auth completed but token still not found.")
 
     if is_token_expired(token):
         new_token = await refresh_access_token(

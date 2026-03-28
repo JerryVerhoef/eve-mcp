@@ -6,7 +6,7 @@ from functools import lru_cache
 class Settings(BaseSettings):
     client_id: str
     client_secret: str
-    callback_url: str = "http://localhost:8234/callback"
+    callback_url: str = "http://eve.localhost/callback"
     scopes: str = ""
     token_path: str = "tokens/token.json"
     esi_base_url: str = "https://esi.evetech.net/latest"
