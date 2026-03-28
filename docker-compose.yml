@@ -13,6 +13,7 @@ services:
       - "traefik.http.routers.eve.rule=Host(`eve.localhost`)"
       - "traefik.http.routers.eve.entrypoints=web"
       - "traefik.http.services.eve.loadbalancer.server.port=8000"
+      - "traefik.http.middlewares.eve.redirectscheme.scheme=https"
 
 networks:
   traefik:

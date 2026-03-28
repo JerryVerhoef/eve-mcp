@@ -6,6 +6,7 @@ RUN pip install --no-cache-dir -e .
 
 FROM python:3.12-slim
 WORKDIR /app
+RUN apt update && apt-get install -y curl
 RUN useradd --create-home appuser
 COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
 COPY --from=builder /usr/local/bin/eve /usr/local/bin/eve

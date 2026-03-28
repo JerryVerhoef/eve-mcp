@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C /home/jerry/Development/personal/eve check-ignore -q .worktrees)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git worktree:*)",
+      "Bash(ls -la /home/jerry/Development/personal/eve/.worktrees/feature/eve-mcp-server/.venv/lib/python*/site-packages/)",
+      "Bash(git:*)",
+      "Bash(.venv/bin/pip show:*)",
+      "Bash(.venv/bin/pip install:*)",
+      "Bash(.venv/bin/pytest --co -q)",
+      "Bash(.venv/bin/python -c \"import eve; import eve.server; import eve.auth; import eve.esi; import eve.esi.client; import eve.esi.assets; import eve.esi.mail; import eve.esi.market; import eve.esi.skills; import eve.esi.wallet; print\\(''all imports OK''\\)\")",
+      "Bash(.venv/bin/pytest tests/test_config.py -v 2>&1)",
+      "Bash(.venv/bin/pytest tests/test_auth.py -v 2>&1)",
+      "Bash(.venv/bin/pytest tests/test_auth_flow.py -v 2>&1)",
+      "Bash(.venv/bin/pytest tests/test_auth.py tests/test_auth_flow.py -v 2>&1)",
+      "Bash(.venv/bin/pytest tests/esi/test_client.py -v 2>&1)",
+      "Bash(.venv/bin/pytest tests/esi/test_assets.py tests/esi/test_skills.py tests/esi/test_wallet.py tests/esi/test_market.py tests/esi/test_mail.py -v)",
+      "Bash(.venv/bin/pytest tests/esi/test_assets.py tests/esi/test_skills.py -v)",
+      "Bash(.venv/bin/pytest tests/esi/test_wallet.py tests/esi/test_market.py -v)",
+      "Skill(update-config)",
+      "Bash(.venv/bin/python -c \"import jwt; print\\(jwt.__version__\\)\")",
+      "Bash(.venv/bin/python3 -c \"\nfrom eve.server import mcp\nprint\\(type\\(mcp\\)\\)\nprint\\([a for a in dir\\(mcp\\) if not a.startswith\\('__'\\)]\\)\n\")",
+      "Bash(source .venv/bin/activate)",
+      "Bash(python -c \"import fastmcp; import inspect; sig = inspect.signature\\(fastmcp.FastMCP.run\\); print\\(f''FastMCP.run signature: {sig}''\\)\")",
+      "Bash(python -c \"import fastmcp; print\\(fastmcp.__version__\\)\")"
+    ]
+  }
+}
