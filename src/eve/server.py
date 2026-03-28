@@ -1,9 +1,16 @@
 from fastmcp import FastMCP
+from starlette.requests import Request
+from starlette.responses import JSONResponse, HTMLResponse
+
 from eve.token_manager import get_client
 from eve.esi import assets, skills, wallet, mail, market
+from eve import routes
+from eve.ui import get_ui_html
 
 mcp = FastMCP("eve")
 
+
+# ── MCP Tools ─────────────────────────────────────────────────────────────────
 
 @mcp.tool()
 async def get_assets() -> list:
@@ -137,6 +144,92 @@ async def cancel_market_order(order_id: int, confirm: bool = False) -> dict:
     return {"status": "cancelled", "order_id": order_id}
 
 
+# ── Web UI ─────────────────────────────────────────────────────────────────────
+
+@mcp.custom_route("/", methods=["GET"])
+async def web_ui(request: Request) -> HTMLResponse:
+    return HTMLResponse(get_ui_html())
+
+
+# ── REST API ───────────────────────────────────────────────────────────────────
+
+@mcp.custom_route("/api/status", methods=["GET"])
+async def api_status(request: Request) -> JSONResponse:
+    return await routes.status(request)
+
+
+@mcp.custom_route("/api/assets", methods=["GET"])
+async def api_assets(request: Request) -> JSONResponse:
+    return await routes.get_assets(request)
+
+
+@mcp.custom_route("/api/assets/locations", methods=["POST"])
+async def api_asset_locations(request: Request) -> JSONResponse:
+    return await routes.post_asset_locations(request)
+
+
+@mcp.custom_route("/api/skills", methods=["GET"])
+async def api_skills(request: Request) -> JSONResponse:
+    return await routes.get_skills(request)
+
+
+@mcp.custom_route("/api/skills/queue", methods=["GET"])
+async def api_skill_queue(request: Request) -> JSONResponse:
+    return await routes.get_skill_queue(request)
+
+
+@mcp.custom_route("/api/wallet/balance", methods=["GET"])
+async def api_wallet_balance(request: Request) -> JSONResponse:
+    return await routes.get_wallet_balance(request)
+
+
+@mcp.custom_route("/api/wallet/transactions", methods=["GET"])
+async def api_wallet_transactions(request: Request) -> JSONResponse:
+    return await routes.get_wallet_transactions(request)
+
+
+@mcp.custom_route("/api/wallet/journal", methods=["GET"])
+async def api_wallet_journal(request: Request) -> JSONResponse:
+    return await routes.get_wallet_journal(request)
+
+
+@mcp.custom_route("/api/mail", methods=["GET"])
+async def api_mail_list(request: Request) -> JSONResponse:
+    return await routes.get_mail_list(request)
+
+
+@mcp.custom_route("/api/mail/send", methods=["POST"])
+async def api_send_mail(request: Request) -> JSONResponse:
+    return await routes.post_send_mail(request)
+
+
+@mcp.custom_route("/api/mail/{mail_id}", methods=["GET"])
+async def api_mail(request: Request) -> JSONResponse:
+    return await routes.get_mail(request)
+
+
+@mcp.custom_route("/api/notifications", methods=["GET"])
+async def api_notifications(request: Request) -> JSONResponse:
+    return await routes.get_notifications(request)
+
+
+@mcp.custom_route("/api/market/orders", methods=["GET"])
+async def api_market_orders(request: Request) -> JSONResponse:
+    return await routes.get_market_orders(request)
+
+
+@mcp.custom_route("/api/market/orders", methods=["POST"])
+async def api_place_market_order(request: Request) -> JSONResponse:
+    return await routes.post_place_market_order(request)
+
+
+@mcp.custom_route("/api/market/orders/{order_id}", methods=["DELETE"])
+async def api_cancel_market_order(request: Request) -> JSONResponse:
+    return await routes.delete_cancel_market_order(request)
+
+
+# ── Entry point ────────────────────────────────────────────────────────────────
+
 async def _startup_auth() -> None:
     await get_client()
 
@@ -144,4 +237,4 @@ async def _startup_auth() -> None:
 def main():
     import asyncio
     asyncio.run(_startup_auth())
-    mcp.run()
+    mcp.run(transport="streamable-http", host="0.0.0.0", port=8000)

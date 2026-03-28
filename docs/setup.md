@@ -14,15 +14,17 @@ Available scopes are listed in `.env.example`.
 
 ## First Run (OAuth2 Login)
 
-Run the server once to complete the OAuth2 login before connecting Claude:
+Start the server:
 
 ```bash
-docker compose run --rm eve
+docker compose up
 ```
 
 The server will print a login URL to the terminal — open it in your browser, log in with your EVE account, and approve the requested scopes. EVE SSO will redirect to `localhost:8234`, which the server captures automatically.
 
-Once you see `Authentication successful. Token saved.`, the server is ready. Press Ctrl+C to stop it — the token is saved to `tokens/token.json` and reused on all future starts via the volume mount.
+Once you see `Authentication successful. Token saved.`, the token is saved to `tokens/token.json` and reused on all future starts via the volume mount.
+
+Open `http://localhost:8000/` to verify the connection — you should see a green status dot and your character ID.
 
 ## Claude Desktop
 
@@ -32,20 +34,21 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 {
   "mcpServers": {
     "eve": {
-      "command": "docker",
-      "args": ["compose", "-f", "/absolute/path/to/eve/docker-compose.yml", "run", "--rm", "eve"]
+      "url": "http://localhost:8000/mcp"
     }
   }
 }
 ```
 
-Replace `/absolute/path/to/eve` with the actual path to this repository.
+The server must be running (`docker compose up`) before connecting Claude Desktop.
 
 ## Claude Code
 
 ```bash
-claude mcp add eve -- docker compose -f /absolute/path/to/eve/docker-compose.yml run --rm eve
+claude mcp add eve --transport http http://localhost:8000/mcp
 ```
+
+The server must be running (`docker compose up`) before connecting.
 
 ## Adding More ESI Scopes
 
