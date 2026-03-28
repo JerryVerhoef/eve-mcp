@@ -142,7 +142,7 @@ async def run_initial_auth_flow(
     token_path: str,
 ) -> dict:
     """Full first-time OAuth2 flow. Opens browser, waits for callback, saves token."""
-    port = int(urllib.parse.urlparse(callback_url).port or 8080)
+    port = int(urllib.parse.urlparse(callback_url).port or 8234)
     url, verifier, expected_state = build_auth_url(client_id, callback_url, scopes, sso_url)
 
     print(f"\nOpen this URL in your browser to log in:\n\n  {url}\n")

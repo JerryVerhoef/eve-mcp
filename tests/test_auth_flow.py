@@ -7,7 +7,7 @@ def test_build_auth_url_contains_required_params():
     from eve.auth import build_auth_url
     url, verifier, state = build_auth_url(
         client_id="test_id",
-        callback_url="http://localhost:8080/callback",
+        callback_url="http://localhost:8234/callback",
         scopes=["esi-assets.read_assets.v1"],
         sso_url="https://login.eveonline.com/v2/oauth",
     )
@@ -43,7 +43,7 @@ async def test_exchange_code_for_token():
             client_id="test_id",
             client_secret="test_secret",
             token_url="https://login.eveonline.com/v2/oauth/token",
-            callback_url="http://localhost:8080/callback",
+            callback_url="http://localhost:8234/callback",
         )
         assert token["access_token"] == "access"
         assert "expires_at" in token

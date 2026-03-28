@@ -7,12 +7,12 @@ def test_config_loads_from_env():
     with patch.dict(os.environ, {
         "EVE_CLIENT_ID": "test_id",
         "EVE_CLIENT_SECRET": "test_secret",
-        "EVE_CALLBACK_URL": "http://localhost:8080/callback",
+        "EVE_CALLBACK_URL": "http://localhost:8234/callback",
         "EVE_SCOPES": "esi-assets.read_assets.v1",
     }):
         from eve.config import Settings
         s = Settings()
         assert s.client_id == "test_id"
         assert s.client_secret == "test_secret"
-        assert s.callback_url == "http://localhost:8080/callback"
+        assert s.callback_url == "http://localhost:8234/callback"
         assert "esi-assets.read_assets.v1" in s.scopes
