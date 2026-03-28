@@ -14,13 +14,15 @@ Available scopes are listed in `.env.example`.
 
 ## First Run (OAuth2 Login)
 
-On first run, the server opens your browser for EVE SSO login:
+Run the server once to complete the OAuth2 login before connecting Claude:
 
 ```bash
 docker compose run --rm eve
 ```
 
-After login, your token is saved to `tokens/token.json` and persists across restarts via the volume mount.
+The server will print a login URL to the terminal — open it in your browser, log in with your EVE account, and approve the requested scopes. EVE SSO will redirect to `localhost:8080`, which the server captures automatically.
+
+Once you see `Authentication successful. Token saved.`, the server is ready. Press Ctrl+C to stop it — the token is saved to `tokens/token.json` and reused on all future starts via the volume mount.
 
 ## Claude Desktop
 

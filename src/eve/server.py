@@ -137,5 +137,11 @@ async def cancel_market_order(order_id: int, confirm: bool = False) -> dict:
     return {"status": "cancelled", "order_id": order_id}
 
 
+async def _startup_auth() -> None:
+    await get_client()
+
+
 def main():
+    import asyncio
+    asyncio.run(_startup_auth())
     mcp.run()

@@ -126,7 +126,7 @@ def _run_callback_server(port: int) -> tuple[str, str]:
         def log_message(self, format, *args):
             pass  # suppress output
 
-    server = HTTPServer(("localhost", port), Handler)
+    server = HTTPServer(("0.0.0.0", port), Handler)
     server.handle_request()
     server.server_close()
     return received[0] if received else ("", "")
@@ -145,8 +145,8 @@ async def run_initial_auth_flow(
     port = int(urllib.parse.urlparse(callback_url).port or 8080)
     url, verifier, expected_state = build_auth_url(client_id, callback_url, scopes, sso_url)
 
-    print("Opening browser for EVE SSO login...")
-    webbrowser.open(url)
+    print(f"\nOpen this URL in your browser to log in:\n\n  {url}\n")
+    webbrowser.open(url)  # best-effort, may fail silently in Docker
 
     print(f"Waiting for callback on port {port}...")
     code, received_state = _run_callback_server(port)
