@@ -9,15 +9,23 @@ async def test_resolve_returns_cached_names():
     """All IDs in Redis — no ESI call needed."""
     from eve.esi.names import NameResolver
     mock_redis = AsyncMock()
-    mock_redis.mget = AsyncMock(return_value=[b"Tritanium"])
-    mock_pipeline = MagicMock()
-    mock_pipeline.execute = AsyncMock()
-    mock_redis.pipeline = MagicMock(return_value=mock_pipeline)
+
+    cache = {
+        "eve:name:34": b"Tritanium",
+        "eve:name:30000142": b"Jita",
+    }
+
+    async def mock_mget(keys):
+        return [cache.get(k) for k in keys]
+
+    mock_redis.mget = mock_mget
+    mock_redis.pipeline = MagicMock(return_value=MagicMock(execute=AsyncMock()))
 
     resolver = NameResolver(mock_redis)
-    names = await resolver.resolve([34])
+    names = await resolver.resolve([34, 30000142])
 
     assert names[34] == "Tritanium"
+    assert names[30000142] == "Jita"
 
 
 @pytest.mark.asyncio
@@ -181,3 +189,45 @@ async def test_enrich_notifications():
     raw = [{"notification_id": 1, "sender_id": 90000001, "type": "StructureUnderAttack"}]
     result = await enrich_notifications(raw, resolver)
     assert result[0]["sender_name"] == "Alice"
+
+
+@pytest.mark.asyncio
+async def test_enrich_assets_missing_fields():
+    from eve.esi.names import enrich_assets
+    resolver = make_resolver({})
+    raw = [{"item_id": 1, "quantity": 5}]
+    result = await enrich_assets(raw, resolver)
+    assert "type_name" not in result[0]
+    assert "location_name" not in result[0]
+    assert result[0]["item_id"] == 1
+
+
+@pytest.mark.asyncio
+async def test_enrich_skills_empty():
+    from eve.esi.names import enrich_skills
+    resolver = make_resolver({})
+    raw = {"skills": [], "total_sp": 0}
+    result = await enrich_skills(raw, resolver)
+    assert result["skills"] == []
+    assert result["total_sp"] == 0
+
+
+@pytest.mark.asyncio
+async def test_enrich_wallet_transactions_missing_fields():
+    from eve.esi.names import enrich_wallet_transactions
+    resolver = make_resolver({})
+    raw = [{"transaction_id": 1, "date": "2026-01-01"}]
+    result = await enrich_wallet_transactions(raw, resolver)
+    assert "type_name" not in result[0]
+    assert "location_name" not in result[0]
+    assert "client_name" not in result[0]
+
+
+@pytest.mark.asyncio
+async def test_enrich_mail_list_no_recipients_key():
+    from eve.esi.names import enrich_mail_list
+    resolver = make_resolver({90000001: "Alice"})
+    raw = [{"mail_id": 1, "from": 90000001, "subject": "Hi"}]  # no recipients key
+    result = await enrich_mail_list(raw, resolver)
+    assert result[0]["from_name"] == "Alice"
+    assert "recipients" not in result[0]  # must not add key that wasn't there

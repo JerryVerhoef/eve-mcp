@@ -171,11 +171,12 @@ async def enrich_mail_list(data: list, resolver: NameResolver) -> list:
         enriched = dict(item)
         if "from" in item:
             enriched["from_name"] = names.get(item["from"], str(item["from"]))
-        enriched["recipients"] = [
-            {**r, "recipient_name": names.get(r["recipient_id"], str(r["recipient_id"]))}
-            if "recipient_id" in r else r
-            for r in item.get("recipients", [])
-        ]
+        if "recipients" in item:
+            enriched["recipients"] = [
+                {**r, "recipient_name": names.get(r["recipient_id"], str(r["recipient_id"]))}
+                if "recipient_id" in r else r
+                for r in item["recipients"]
+            ]
         result.append(enriched)
     return result
 
