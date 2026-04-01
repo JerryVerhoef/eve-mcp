@@ -1,23 +1,36 @@
 import webbrowser
 from contextlib import asynccontextmanager
 
+import redis.asyncio as aioredis
 from fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import JSONResponse, HTMLResponse
 
 from eve.token_manager import get_client, _auth_done
 from eve.esi import assets, skills, wallet, mail, market
+from eve.esi.names import NameResolver
 from eve import routes
 from eve.ui import get_ui_html
 
 _pending_auth: dict = {}  # stores verifier + expected_state during OAuth flow
+_resolver: NameResolver | None = None
+
+
+def get_resolver() -> NameResolver:
+    assert _resolver is not None, "NameResolver not initialized"
+    return _resolver
 
 
 @asynccontextmanager
 async def lifespan(app):
+    global _resolver
     from eve.auth import load_token, build_auth_url
     from eve.config import get_settings
     settings = get_settings()
+
+    redis_client = aioredis.from_url(settings.redis_url)
+    _resolver = NameResolver(redis_client)
+
     if load_token(settings.token_path) is None:
         url, verifier, state = build_auth_url(
             settings.client_id, settings.callback_url, settings.scope_list, settings.eve_sso_url
@@ -29,6 +42,7 @@ async def lifespan(app):
     else:
         _auth_done.set()
     yield
+    await redis_client.aclose()
 
 
 mcp = FastMCP("eve", lifespan=lifespan)
