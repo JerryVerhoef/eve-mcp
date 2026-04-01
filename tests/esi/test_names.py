@@ -11,8 +11,8 @@ async def test_resolve_returns_cached_names():
     mock_redis = AsyncMock()
 
     cache = {
-        "eve:name:34": b"Tritanium",
-        "eve:name:30000142": b"Jita",
+        "eve:name:34": "Tritanium",
+        "eve:name:30000142": "Jita",
     }
 
     async def mock_mget(keys):
@@ -44,6 +44,8 @@ async def test_resolve_fetches_cache_misses_from_esi():
     mock_redis = AsyncMock()
     mock_redis.mget = AsyncMock(return_value=[None])
     mock_pipeline = MagicMock()
+    mock_pipeline.__aenter__ = AsyncMock(return_value=mock_pipeline)
+    mock_pipeline.__aexit__ = AsyncMock(return_value=False)
     mock_pipeline.execute = AsyncMock()
     mock_redis.pipeline = MagicMock(return_value=mock_pipeline)
 

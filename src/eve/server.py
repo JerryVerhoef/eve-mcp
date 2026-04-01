@@ -36,7 +36,7 @@ async def lifespan(app):
     from eve.config import get_settings
     settings = get_settings()
 
-    redis_client = aioredis.from_url(settings.redis_url)
+    redis_client = aioredis.from_url(settings.redis_url, decode_responses=True)
     _resolver_module.set_resolver(NameResolver(redis_client))
     try:
         if load_token(settings.token_path) is None:
