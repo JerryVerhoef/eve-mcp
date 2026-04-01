@@ -16,3 +16,8 @@ def test_config_loads_from_env():
         assert s.client_secret == "test_secret"
         assert s.callback_url == "http://localhost:8234/callback"
         assert "esi-assets.read_assets.v1" in s.scopes
+
+def test_redis_url_default():
+    from eve.config import Settings
+    s = Settings(client_id="x", client_secret="y")
+    assert s.redis_url == "redis://redis:6379"

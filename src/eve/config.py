@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     token_path: str = "tokens/token.json"
     esi_base_url: str = "https://esi.evetech.net/latest"
     eve_sso_url: str = "https://login.eveonline.com/v2/oauth"
+    redis_url: str = "redis://redis:6379"
 
     model_config = {"env_prefix": "EVE_"}
 
