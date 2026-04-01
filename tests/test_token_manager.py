@@ -25,6 +25,7 @@ async def test_get_client_loads_valid_token():
         client = await get_client()
         assert client.access_token == "valid_access"
         assert client.character_id == 12345
+        assert client.redis is None
 
 
 @pytest.mark.asyncio
@@ -57,6 +58,7 @@ async def test_get_client_refreshes_expired_token():
         client = await get_client()
         assert client.access_token == "new_access"
         mock_save.assert_called_once()
+        assert client.redis is None
 
 
 @pytest.mark.asyncio
@@ -82,6 +84,8 @@ async def test_get_client_passes_redis_to_esi_client(tmp_path, monkeypatch):
     monkeypatch.setenv("EVE_CLIENT_ID", "cid")
     monkeypatch.setenv("EVE_CLIENT_SECRET", "csec")
 
+    # Patch on the source module because get_resolver is lazily imported
+    # inside get_client() — it has no module-level binding in token_manager.
     with patch("eve.token_manager.get_settings") as mock_settings, \
          patch("eve.resolver.get_resolver", return_value=mock_resolver):
         settings = MagicMock()
