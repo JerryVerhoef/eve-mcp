@@ -2,11 +2,11 @@ from eve.esi.client import ESIClient
 
 
 async def get_mail_list(client: ESIClient) -> list:
-    return await client.get(f"/characters/{client.character_id}/mail/")
+    return await client.get_cached(f"/characters/{client.character_id}/mail/")
 
 
 async def get_mail(client: ESIClient, mail_id: int) -> dict:
-    return await client.get(f"/characters/{client.character_id}/mail/{mail_id}/")
+    return await client.get_cached(f"/characters/{client.character_id}/mail/{mail_id}/")
 
 
 async def send_mail(client: ESIClient, mail: dict) -> dict:
@@ -17,4 +17,4 @@ async def send_mail(client: ESIClient, mail: dict) -> dict:
 
 
 async def get_notifications(client: ESIClient) -> list:
-    return await client.get(f"/characters/{client.character_id}/notifications/")
+    return await client.get_cached(f"/characters/{client.character_id}/notifications/")

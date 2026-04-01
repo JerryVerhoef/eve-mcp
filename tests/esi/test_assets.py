@@ -7,10 +7,10 @@ async def test_get_assets_calls_esi():
     from eve.esi.assets import get_assets
     mock_client = AsyncMock()
     mock_client.character_id = 12345
-    mock_client.get = AsyncMock(return_value=[{"item_id": 1, "type_id": 34}])
+    mock_client.get_cached = AsyncMock(return_value=[{"item_id": 1, "type_id": 34}])
 
     result = await get_assets(mock_client)
-    mock_client.get.assert_called_once_with("/characters/12345/assets/")
+    mock_client.get_cached.assert_called_once_with("/characters/12345/assets/")
     assert result[0]["item_id"] == 1
 
 

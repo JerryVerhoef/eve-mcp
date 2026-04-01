@@ -2,7 +2,7 @@ from eve.esi.client import ESIClient
 
 
 async def get_market_orders(client: ESIClient) -> list:
-    return await client.get(f"/characters/{client.character_id}/orders/")
+    return await client.get_cached(f"/characters/{client.character_id}/orders/")
 
 
 async def place_market_order(client: ESIClient, order: dict) -> dict:

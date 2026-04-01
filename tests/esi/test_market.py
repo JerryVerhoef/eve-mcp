@@ -7,10 +7,10 @@ async def test_get_market_orders():
     from eve.esi.market import get_market_orders
     mock_client = AsyncMock()
     mock_client.character_id = 12345
-    mock_client.get = AsyncMock(return_value=[{"order_id": 1}])
+    mock_client.get_cached = AsyncMock(return_value=[{"order_id": 1}])
 
     result = await get_market_orders(mock_client)
-    mock_client.get.assert_called_once_with("/characters/12345/orders/")
+    mock_client.get_cached.assert_called_once_with("/characters/12345/orders/")
 
 
 @pytest.mark.asyncio
