@@ -19,28 +19,25 @@ from eve.esi.names import (
     enrich_mail_list,
     enrich_notifications,
 )
+from eve import resolver as _resolver_module
 from eve import routes
 from eve.ui import get_ui_html
 
 _pending_auth: dict = {}  # stores verifier + expected_state during OAuth flow
-_resolver: NameResolver | None = None
 
 
-def get_resolver() -> NameResolver:
-    if _resolver is None:
-        raise RuntimeError("NameResolver not initialized")
-    return _resolver
+def get_resolver():
+    return _resolver_module.get_resolver()
 
 
 @asynccontextmanager
 async def lifespan(app):
-    global _resolver
     from eve.auth import load_token, build_auth_url
     from eve.config import get_settings
     settings = get_settings()
 
     redis_client = aioredis.from_url(settings.redis_url)
-    _resolver = NameResolver(redis_client)
+    _resolver_module._resolver = NameResolver(redis_client)
     try:
         if load_token(settings.token_path) is None:
             url, verifier, state = build_auth_url(
