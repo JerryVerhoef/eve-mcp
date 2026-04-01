@@ -17,7 +17,8 @@ _resolver: NameResolver | None = None
 
 
 def get_resolver() -> NameResolver:
-    assert _resolver is not None, "NameResolver not initialized"
+    if _resolver is None:
+        raise RuntimeError("NameResolver not initialized")
     return _resolver
 
 
@@ -30,19 +31,20 @@ async def lifespan(app):
 
     redis_client = aioredis.from_url(settings.redis_url)
     _resolver = NameResolver(redis_client)
-
-    if load_token(settings.token_path) is None:
-        url, verifier, state = build_auth_url(
-            settings.client_id, settings.callback_url, settings.scope_list, settings.eve_sso_url
-        )
-        _pending_auth["verifier"] = verifier
-        _pending_auth["state"] = state
-        print(f"\nOpen this URL in your browser to log in:\n\n  {url}\n")
-        webbrowser.open(url)
-    else:
-        _auth_done.set()
-    yield
-    await redis_client.aclose()
+    try:
+        if load_token(settings.token_path) is None:
+            url, verifier, state = build_auth_url(
+                settings.client_id, settings.callback_url, settings.scope_list, settings.eve_sso_url
+            )
+            _pending_auth["verifier"] = verifier
+            _pending_auth["state"] = state
+            print(f"\nOpen this URL in your browser to log in:\n\n  {url}\n")
+            webbrowser.open(url)
+        else:
+            _auth_done.set()
+        yield
+    finally:
+        await redis_client.aclose()
 
 
 mcp = FastMCP("eve", lifespan=lifespan)
