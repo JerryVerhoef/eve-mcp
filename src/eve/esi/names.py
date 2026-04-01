@@ -28,9 +28,8 @@ class NameResolver:
 
         if misses:
             normal_ids = [id_ for id_ in misses if id_ < _STRUCTURE_ID_THRESHOLD]
-            structure_ids = [id_ for id_ in misses if id_ >= _STRUCTURE_ID_THRESHOLD]
 
-            fetched: dict[int, str] = {}
+            esi_resolved: dict[int, str] = {}
             if normal_ids:
                 async with httpx.AsyncClient() as client:
                     response = await client.post(
@@ -40,18 +39,19 @@ class NameResolver:
                     )
                     if response.status_code == 200:
                         for item in response.json():
-                            fetched[item["id"]] = item["name"]
+                            esi_resolved[item["id"]] = item["name"]
 
-            # Fall back unresolvable and structure IDs to str(id)
+            # Cache only ESI-resolved names (not fallbacks)
+            if esi_resolved:
+                pipe = self.redis.pipeline()
+                for id_, name in esi_resolved.items():
+                    pipe.setex(f"eve:name:{id_}", _CACHE_TTL, name)
+                await pipe.execute()
+
+            # Build final mapping: ESI-resolved + fallback for the rest
+            fetched: dict[int, str] = {}
             for id_ in misses:
-                if id_ not in fetched:
-                    fetched[id_] = str(id_)
-
-            # Cache all fetched names
-            pipe = self.redis.pipeline()
-            for id_, name in fetched.items():
-                pipe.setex(f"eve:name:{id_}", _CACHE_TTL, name)
-            await pipe.execute()
+                fetched[id_] = esi_resolved.get(id_, str(id_))
 
             names.update(fetched)
 

@@ -59,9 +59,6 @@ async def test_resolve_structure_ids_fallback_to_str():
     from eve.esi.names import NameResolver
     mock_redis = AsyncMock()
     mock_redis.mget = AsyncMock(return_value=[None])
-    mock_pipeline = MagicMock()
-    mock_pipeline.execute = AsyncMock()
-    mock_redis.pipeline = MagicMock(return_value=mock_pipeline)
 
     resolver = NameResolver(mock_redis)
     names = await resolver.resolve([1_000_000_000_001])
@@ -76,9 +73,6 @@ async def test_resolve_unresolvable_id_falls_back_to_str():
     from eve.esi.names import NameResolver
     mock_redis = AsyncMock()
     mock_redis.mget = AsyncMock(return_value=[None])
-    mock_pipeline = MagicMock()
-    mock_pipeline.execute = AsyncMock()
-    mock_redis.pipeline = MagicMock(return_value=mock_pipeline)
 
     respx.post("https://esi.evetech.net/latest/universe/names/").mock(
         return_value=httpx.Response(200, json=[])
