@@ -43,8 +43,15 @@ async def get_client() -> ESIClient:
         token["character_id"] = character_id
         save_token(token, settings.token_path)
 
+    try:
+        from eve.resolver import get_resolver
+        redis = get_resolver().redis
+    except RuntimeError:
+        redis = None
+
     return ESIClient(
         access_token=token["access_token"],
         character_id=character_id,
         base_url=settings.esi_base_url,
+        redis_client=redis,
     )

@@ -57,3 +57,40 @@ async def test_get_client_refreshes_expired_token():
         client = await get_client()
         assert client.access_token == "new_access"
         mock_save.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_get_client_passes_redis_to_esi_client(tmp_path, monkeypatch):
+    """get_client() passes the resolver's Redis client to ESIClient."""
+    import json, time, base64
+    from unittest.mock import MagicMock, patch
+
+    payload = base64.b64encode(json.dumps({"sub": "CHARACTER:EVE:999"}).encode()).decode()
+    token = {
+        "access_token": f"header.{payload}.sig",
+        "refresh_token": "r",
+        "expires_at": time.time() + 3600,
+        "character_id": 999,
+    }
+    token_file = tmp_path / "token.json"
+    token_file.write_text(json.dumps(token))
+
+    mock_redis = MagicMock()
+    mock_resolver = MagicMock()
+    mock_resolver.redis = mock_redis
+
+    monkeypatch.setenv("EVE_CLIENT_ID", "cid")
+    monkeypatch.setenv("EVE_CLIENT_SECRET", "csec")
+
+    with patch("eve.token_manager.get_settings") as mock_settings, \
+         patch("eve.resolver.get_resolver", return_value=mock_resolver):
+        settings = MagicMock()
+        settings.token_path = str(token_file)
+        settings.client_id = "cid"
+        settings.client_secret = "csec"
+        settings.esi_base_url = "https://esi.evetech.net/latest"
+        mock_settings.return_value = settings
+
+        from eve.token_manager import get_client
+        client = await get_client()
+        assert client.redis is mock_redis
