@@ -8,7 +8,17 @@ from starlette.responses import JSONResponse, HTMLResponse
 
 from eve.token_manager import get_client, _auth_done
 from eve.esi import assets, skills, wallet, mail, market
-from eve.esi.names import NameResolver
+from eve.esi.names import (
+    NameResolver,
+    enrich_assets,
+    enrich_skills,
+    enrich_skill_queue,
+    enrich_wallet_transactions,
+    enrich_wallet_journal,
+    enrich_market_orders,
+    enrich_mail_list,
+    enrich_notifications,
+)
 from eve import routes
 from eve.ui import get_ui_html
 
@@ -56,7 +66,7 @@ mcp = FastMCP("eve", lifespan=lifespan)
 async def get_assets() -> list:
     """Get all assets owned by your character."""
     client = await get_client()
-    return await assets.get_assets(client)
+    return await enrich_assets(await assets.get_assets(client), get_resolver())
 
 
 @mcp.tool()
@@ -70,14 +80,14 @@ async def get_asset_locations(item_ids: list[int]) -> list:
 async def get_skills() -> dict:
     """Get all trained skills and total skill points."""
     client = await get_client()
-    return await skills.get_skills(client)
+    return await enrich_skills(await skills.get_skills(client), get_resolver())
 
 
 @mcp.tool()
 async def get_skill_queue() -> list:
     """Get the current skill training queue."""
     client = await get_client()
-    return await skills.get_skill_queue(client)
+    return await enrich_skill_queue(await skills.get_skill_queue(client), get_resolver())
 
 
 @mcp.tool()
@@ -91,21 +101,21 @@ async def get_wallet_balance() -> float:
 async def get_wallet_transactions() -> list:
     """Get recent market transaction history."""
     client = await get_client()
-    return await wallet.get_wallet_transactions(client)
+    return await enrich_wallet_transactions(await wallet.get_wallet_transactions(client), get_resolver())
 
 
 @mcp.tool()
 async def get_wallet_journal() -> list:
     """Get wallet journal entries."""
     client = await get_client()
-    return await wallet.get_wallet_journal(client)
+    return await enrich_wallet_journal(await wallet.get_wallet_journal(client), get_resolver())
 
 
 @mcp.tool()
 async def get_mail_list() -> list:
     """Get inbox mail list."""
     client = await get_client()
-    return await mail.get_mail_list(client)
+    return await enrich_mail_list(await mail.get_mail_list(client), get_resolver())
 
 
 @mcp.tool()
@@ -139,14 +149,14 @@ async def send_mail(
 async def get_notifications() -> list:
     """Get character notifications."""
     client = await get_client()
-    return await mail.get_notifications(client)
+    return await enrich_notifications(await mail.get_notifications(client), get_resolver())
 
 
 @mcp.tool()
 async def get_market_orders() -> list:
     """Get active buy and sell market orders."""
     client = await get_client()
-    return await market.get_market_orders(client)
+    return await enrich_market_orders(await market.get_market_orders(client), get_resolver())
 
 
 @mcp.tool()
