@@ -26,7 +26,7 @@ from eve.ui import get_ui_html
 _pending_auth: dict = {}  # stores verifier + expected_state during OAuth flow
 
 
-def get_resolver():
+def get_resolver() -> NameResolver:
     return _resolver_module.get_resolver()
 
 
@@ -37,7 +37,7 @@ async def lifespan(app):
     settings = get_settings()
 
     redis_client = aioredis.from_url(settings.redis_url)
-    _resolver_module._resolver = NameResolver(redis_client)
+    _resolver_module.set_resolver(NameResolver(redis_client))
     try:
         if load_token(settings.token_path) is None:
             url, verifier, state = build_auth_url(

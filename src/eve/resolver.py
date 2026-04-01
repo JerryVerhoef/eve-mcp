@@ -7,3 +7,8 @@ def get_resolver() -> NameResolver:
     if _resolver is None:
         raise RuntimeError("NameResolver not initialized")
     return _resolver
+
+
+def set_resolver(instance: NameResolver) -> None:
+    global _resolver
+    _resolver = instance
