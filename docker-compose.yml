@@ -8,6 +8,7 @@ services:
       - ./tokens:/app/tokens
     networks:
       - traefik
+      - private-internal
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.eve.rule=Host(`eve.localhost`)"
@@ -16,6 +17,8 @@ services:
       - "traefik.http.middlewares.eve.redirectscheme.scheme=https"
 
 networks:
+  private-internal:
+    external: true
   traefik:
     external: true
     name: local-development_2solar-network
