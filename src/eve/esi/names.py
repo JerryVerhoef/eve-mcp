@@ -56,3 +56,137 @@ class NameResolver:
             names.update(fetched)
 
         return names
+
+
+async def enrich_assets(data: list, resolver: NameResolver) -> list:
+    ids = []
+    for item in data:
+        if "type_id" in item:
+            ids.append(item["type_id"])
+        if "location_id" in item:
+            ids.append(item["location_id"])
+    names = await resolver.resolve(ids)
+    result = []
+    for item in data:
+        enriched = dict(item)
+        if "type_id" in item:
+            enriched["type_name"] = names.get(item["type_id"], str(item["type_id"]))
+        if "location_id" in item:
+            enriched["location_name"] = names.get(item["location_id"], str(item["location_id"]))
+        result.append(enriched)
+    return result
+
+
+async def enrich_skills(data: dict, resolver: NameResolver) -> dict:
+    ids = [s["skill_id"] for s in data.get("skills", []) if "skill_id" in s]
+    names = await resolver.resolve(ids)
+    enriched_skills = []
+    for skill in data.get("skills", []):
+        s = dict(skill)
+        if "skill_id" in s:
+            s["skill_name"] = names.get(s["skill_id"], str(s["skill_id"]))
+        enriched_skills.append(s)
+    return {**data, "skills": enriched_skills}
+
+
+async def enrich_skill_queue(data: list, resolver: NameResolver) -> list:
+    ids = [item["skill_id"] for item in data if "skill_id" in item]
+    names = await resolver.resolve(ids)
+    result = []
+    for item in data:
+        enriched = dict(item)
+        if "skill_id" in item:
+            enriched["skill_name"] = names.get(item["skill_id"], str(item["skill_id"]))
+        result.append(enriched)
+    return result
+
+
+async def enrich_wallet_transactions(data: list, resolver: NameResolver) -> list:
+    ids = []
+    for item in data:
+        for field in ("type_id", "location_id", "client_id"):
+            if field in item:
+                ids.append(item[field])
+    names = await resolver.resolve(ids)
+    result = []
+    for item in data:
+        enriched = dict(item)
+        if "type_id" in item:
+            enriched["type_name"] = names.get(item["type_id"], str(item["type_id"]))
+        if "location_id" in item:
+            enriched["location_name"] = names.get(item["location_id"], str(item["location_id"]))
+        if "client_id" in item:
+            enriched["client_name"] = names.get(item["client_id"], str(item["client_id"]))
+        result.append(enriched)
+    return result
+
+
+async def enrich_wallet_journal(data: list, resolver: NameResolver) -> list:
+    ids = []
+    for item in data:
+        for field in ("first_party_id", "second_party_id"):
+            if field in item:
+                ids.append(item[field])
+    names = await resolver.resolve(ids)
+    result = []
+    for item in data:
+        enriched = dict(item)
+        if "first_party_id" in item:
+            enriched["first_party_name"] = names.get(item["first_party_id"], str(item["first_party_id"]))
+        if "second_party_id" in item:
+            enriched["second_party_name"] = names.get(item["second_party_id"], str(item["second_party_id"]))
+        result.append(enriched)
+    return result
+
+
+async def enrich_market_orders(data: list, resolver: NameResolver) -> list:
+    ids = []
+    for item in data:
+        for field in ("type_id", "location_id"):
+            if field in item:
+                ids.append(item[field])
+    names = await resolver.resolve(ids)
+    result = []
+    for item in data:
+        enriched = dict(item)
+        if "type_id" in item:
+            enriched["type_name"] = names.get(item["type_id"], str(item["type_id"]))
+        if "location_id" in item:
+            enriched["location_name"] = names.get(item["location_id"], str(item["location_id"]))
+        result.append(enriched)
+    return result
+
+
+async def enrich_mail_list(data: list, resolver: NameResolver) -> list:
+    ids = []
+    for item in data:
+        if "from" in item:
+            ids.append(item["from"])
+        for r in item.get("recipients", []):
+            if "recipient_id" in r:
+                ids.append(r["recipient_id"])
+    names = await resolver.resolve(ids)
+    result = []
+    for item in data:
+        enriched = dict(item)
+        if "from" in item:
+            enriched["from_name"] = names.get(item["from"], str(item["from"]))
+        enriched["recipients"] = [
+            {**r, "recipient_name": names.get(r["recipient_id"], str(r["recipient_id"]))}
+            if "recipient_id" in r else r
+            for r in item.get("recipients", [])
+        ]
+        result.append(enriched)
+    return result
+
+
+async def enrich_notifications(data: list, resolver: NameResolver) -> list:
+    ids = [item["sender_id"] for item in data if "sender_id" in item]
+    names = await resolver.resolve(ids)
+    result = []
+    for item in data:
+        enriched = dict(item)
+        if "sender_id" in item:
+            enriched["sender_name"] = names.get(item["sender_id"], str(item["sender_id"]))
+        result.append(enriched)
+    return result

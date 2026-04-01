@@ -82,3 +82,102 @@ async def test_resolve_unresolvable_id_falls_back_to_str():
     names = await resolver.resolve([99999999])
 
     assert names[99999999] == "99999999"
+
+
+# ── Enrichment tests ───────────────────────────────────────────────────────────
+
+def make_resolver(id_name_map: dict[int, str]) -> AsyncMock:
+    mock = AsyncMock()
+    mock.resolve = AsyncMock(return_value=id_name_map)
+    return mock
+
+
+@pytest.mark.asyncio
+async def test_enrich_assets():
+    from eve.esi.names import enrich_assets
+    resolver = make_resolver({34: "Tritanium", 60003760: "Jita IV"})
+    raw = [{"item_id": 1, "type_id": 34, "location_id": 60003760, "quantity": 100}]
+    result = await enrich_assets(raw, resolver)
+    assert result[0]["type_name"] == "Tritanium"
+    assert result[0]["location_name"] == "Jita IV"
+    assert result[0]["type_id"] == 34  # original preserved
+
+
+@pytest.mark.asyncio
+async def test_enrich_skills():
+    from eve.esi.names import enrich_skills
+    resolver = make_resolver({3300: "Spaceship Command"})
+    raw = {
+        "skills": [{"skill_id": 3300, "trained_skill_level": 5, "skillpoints_in_skill": 256000}],
+        "total_sp": 256000,
+        "unallocated_sp": 0,
+    }
+    result = await enrich_skills(raw, resolver)
+    assert result["skills"][0]["skill_name"] == "Spaceship Command"
+    assert result["total_sp"] == 256000  # top-level keys preserved
+
+
+@pytest.mark.asyncio
+async def test_enrich_skill_queue():
+    from eve.esi.names import enrich_skill_queue
+    resolver = make_resolver({3300: "Spaceship Command"})
+    raw = [{"queue_position": 0, "skill_id": 3300, "finished_level": 4}]
+    result = await enrich_skill_queue(raw, resolver)
+    assert result[0]["skill_name"] == "Spaceship Command"
+
+
+@pytest.mark.asyncio
+async def test_enrich_wallet_transactions():
+    from eve.esi.names import enrich_wallet_transactions
+    resolver = make_resolver({34: "Tritanium", 60003760: "Jita IV", 90000001: "Some Buyer"})
+    raw = [{"type_id": 34, "location_id": 60003760, "client_id": 90000001, "quantity": 1}]
+    result = await enrich_wallet_transactions(raw, resolver)
+    assert result[0]["type_name"] == "Tritanium"
+    assert result[0]["location_name"] == "Jita IV"
+    assert result[0]["client_name"] == "Some Buyer"
+
+
+@pytest.mark.asyncio
+async def test_enrich_wallet_journal():
+    from eve.esi.names import enrich_wallet_journal
+    resolver = make_resolver({111: "Alice", 222: "Bob"})
+    raw = [{"first_party_id": 111, "second_party_id": 222, "amount": 1000.0, "ref_type": "market_transaction"}]
+    result = await enrich_wallet_journal(raw, resolver)
+    assert result[0]["first_party_name"] == "Alice"
+    assert result[0]["second_party_name"] == "Bob"
+
+
+@pytest.mark.asyncio
+async def test_enrich_market_orders():
+    from eve.esi.names import enrich_market_orders
+    resolver = make_resolver({34: "Tritanium", 60003760: "Jita IV"})
+    raw = [{"order_id": 1, "type_id": 34, "location_id": 60003760, "price": 5.5}]
+    result = await enrich_market_orders(raw, resolver)
+    assert result[0]["type_name"] == "Tritanium"
+    assert result[0]["location_name"] == "Jita IV"
+
+
+@pytest.mark.asyncio
+async def test_enrich_mail_list():
+    from eve.esi.names import enrich_mail_list
+    resolver = make_resolver({90000001: "Alice", 90000002: "Bob"})
+    raw = [
+        {
+            "mail_id": 1,
+            "from": 90000001,
+            "recipients": [{"recipient_id": 90000002, "recipient_type": "character"}],
+            "subject": "Hello",
+        }
+    ]
+    result = await enrich_mail_list(raw, resolver)
+    assert result[0]["from_name"] == "Alice"
+    assert result[0]["recipients"][0]["recipient_name"] == "Bob"
+
+
+@pytest.mark.asyncio
+async def test_enrich_notifications():
+    from eve.esi.names import enrich_notifications
+    resolver = make_resolver({90000001: "Alice"})
+    raw = [{"notification_id": 1, "sender_id": 90000001, "type": "StructureUnderAttack"}]
+    result = await enrich_notifications(raw, resolver)
+    assert result[0]["sender_name"] == "Alice"
