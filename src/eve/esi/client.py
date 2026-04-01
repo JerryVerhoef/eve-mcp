@@ -56,10 +56,10 @@ class ESIClient:
                         (parsedate_to_datetime(expires_header) - datetime.now(timezone.utc))
                         .total_seconds()
                     )
-                    if ttl > 0:
-                        await self.redis.setex(key, ttl, json.dumps(data))
                 except Exception:
-                    pass
+                    ttl = 0
+                if ttl > 0:
+                    await self.redis.setex(key, ttl, json.dumps(data))
 
         return data
 
