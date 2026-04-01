@@ -38,6 +38,8 @@ class ESIClient:
         return (await self._fetch(path, params)).json()
 
     async def get_cached(self, path: str, params: dict | None = None) -> dict | list:
+        # Cache key is path-only. If params are ever used, extend the key to include them
+        # (e.g. sorted query string) to avoid cache collisions across different param sets.
         key = f"esi:{path}"
 
         if self.redis is not None:
