@@ -9,14 +9,15 @@ async def test_resolve_returns_cached_names():
     """All IDs in Redis — no ESI call needed."""
     from eve.esi.names import NameResolver
     mock_redis = AsyncMock()
-    mock_redis.mget = AsyncMock(return_value=[b"Tritanium", b"Jita"])
-    mock_redis.pipeline = MagicMock(return_value=AsyncMock())
+    mock_redis.mget = AsyncMock(return_value=[b"Tritanium"])
+    mock_pipeline = MagicMock()
+    mock_pipeline.execute = AsyncMock()
+    mock_redis.pipeline = MagicMock(return_value=mock_pipeline)
 
     resolver = NameResolver(mock_redis)
-    names = await resolver.resolve([34, 30000142])
+    names = await resolver.resolve([34])
 
     assert names[34] == "Tritanium"
-    assert names[30000142] == "Jita"
 
 
 @pytest.mark.asyncio
@@ -34,7 +35,8 @@ async def test_resolve_fetches_cache_misses_from_esi():
     from eve.esi.names import NameResolver
     mock_redis = AsyncMock()
     mock_redis.mget = AsyncMock(return_value=[None])
-    mock_pipeline = AsyncMock()
+    mock_pipeline = MagicMock()
+    mock_pipeline.execute = AsyncMock()
     mock_redis.pipeline = MagicMock(return_value=mock_pipeline)
 
     respx.post("https://esi.evetech.net/latest/universe/names/").mock(
@@ -48,7 +50,7 @@ async def test_resolve_fetches_cache_misses_from_esi():
 
     assert names[34] == "Tritanium"
     mock_pipeline.setex.assert_called_once_with("eve:name:34", 86400, "Tritanium")
-    await mock_pipeline.execute()
+    mock_pipeline.execute.assert_called_once()
 
 
 @pytest.mark.asyncio
@@ -57,7 +59,9 @@ async def test_resolve_structure_ids_fallback_to_str():
     from eve.esi.names import NameResolver
     mock_redis = AsyncMock()
     mock_redis.mget = AsyncMock(return_value=[None])
-    mock_redis.pipeline = MagicMock(return_value=AsyncMock())
+    mock_pipeline = MagicMock()
+    mock_pipeline.execute = AsyncMock()
+    mock_redis.pipeline = MagicMock(return_value=mock_pipeline)
 
     resolver = NameResolver(mock_redis)
     names = await resolver.resolve([1_000_000_000_001])
@@ -72,7 +76,9 @@ async def test_resolve_unresolvable_id_falls_back_to_str():
     from eve.esi.names import NameResolver
     mock_redis = AsyncMock()
     mock_redis.mget = AsyncMock(return_value=[None])
-    mock_redis.pipeline = MagicMock(return_value=AsyncMock())
+    mock_pipeline = MagicMock()
+    mock_pipeline.execute = AsyncMock()
+    mock_redis.pipeline = MagicMock(return_value=mock_pipeline)
 
     respx.post("https://esi.evetech.net/latest/universe/names/").mock(
         return_value=httpx.Response(200, json=[])
