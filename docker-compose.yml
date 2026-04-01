@@ -8,6 +8,7 @@ services:
       - ./tokens:/app/tokens
     networks:
       - traefik
+      - internal
       - private-internal
     labels:
       - "traefik.enable=true"
@@ -16,7 +17,15 @@ services:
       - "traefik.http.services.eve.loadbalancer.server.port=8000"
       - "traefik.http.middlewares.eve.redirectscheme.scheme=https"
 
+  redis:
+    image: redis:7-alpine
+    networks:
+      - internal
+    restart: unless-stopped
+
 networks:
+  internal:
+    driver: bridge
   private-internal:
     external: true
   traefik:
