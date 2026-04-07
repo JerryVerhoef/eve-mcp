@@ -233,3 +233,42 @@ async def test_enrich_mail_list_no_recipients_key():
     result = await enrich_mail_list(raw, resolver)
     assert result[0]["from_name"] == "Alice"
     assert "recipients" not in result[0]  # must not add key that wasn't there
+
+
+@pytest.mark.asyncio
+async def test_enrich_character_overview():
+    from eve.esi.names import enrich_character_overview
+    resolver = make_resolver({
+        30000142: "Jita",
+        60003760: "Jita IV - Moon 4 - Caldari Navy Assembly Plant",
+        587: "Rifter",
+    })
+    raw = {
+        "character": {"id": 12345, "name": "Foo Bar", "security_status": 1.2, "title": None},
+        "corporation": {"id": 98765, "name": "Some Corp", "ticker": "CORP", "member_count": 42},
+        "alliance": None,
+        "location": {"solar_system_id": 30000142, "station_id": 60003760},
+        "ship": {"item_id": 123456789, "name": "My Rifter", "type_id": 587},
+    }
+    result = await enrich_character_overview(raw, resolver)
+    assert result["location"]["solar_system_name"] == "Jita"
+    assert result["location"]["station_name"] == "Jita IV - Moon 4 - Caldari Navy Assembly Plant"
+    assert result["ship"]["type_name"] == "Rifter"
+    assert result["character"]["name"] == "Foo Bar"  # unchanged
+
+
+@pytest.mark.asyncio
+async def test_enrich_character_overview_no_station():
+    from eve.esi.names import enrich_character_overview
+    resolver = make_resolver({30000142: "Jita", 587: "Rifter"})
+    raw = {
+        "character": {"id": 12345, "name": "Foo Bar", "security_status": 1.2, "title": None},
+        "corporation": {"id": 98765, "name": "Some Corp", "ticker": "CORP", "member_count": 42},
+        "alliance": None,
+        "location": {"solar_system_id": 30000142},
+        "ship": {"item_id": 123456789, "name": "My Rifter", "type_id": 587},
+    }
+    result = await enrich_character_overview(raw, resolver)
+    assert result["location"]["solar_system_name"] == "Jita"
+    assert "station_name" not in result["location"]
+    assert result["ship"]["type_name"] == "Rifter"

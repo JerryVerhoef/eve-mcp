@@ -211,3 +211,23 @@ async def enrich_notifications(data: list, resolver: NameResolver) -> list:
             enriched["sender_name"] = names.get(item["sender_id"], str(item["sender_id"]))
         result.append(enriched)
     return result
+
+
+async def enrich_character_overview(data: dict, resolver: NameResolver) -> dict:
+    ids = [data["location"]["solar_system_id"], data["ship"]["type_id"]]
+    station_id = data["location"].get("station_id")
+    if station_id is not None:
+        ids.append(station_id)
+
+    names = await resolver.resolve(ids)
+
+    result = {**data}
+    result["location"] = {**data["location"]}
+    result["location"]["solar_system_name"] = names.get(
+        data["location"]["solar_system_id"], str(data["location"]["solar_system_id"])
+    )
+    if station_id is not None:
+        result["location"]["station_name"] = names.get(station_id, str(station_id))
+    result["ship"] = {**data["ship"]}
+    result["ship"]["type_name"] = names.get(data["ship"]["type_id"], str(data["ship"]["type_id"]))
+    return result
