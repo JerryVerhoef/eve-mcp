@@ -52,6 +52,21 @@ def get_ui_html() -> str:
 </header>
 <main>
 
+  <!-- Character -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <h2>Character</h2><span class="toggle">&#9660;</span>
+    </div>
+    <div class="section-body">
+      <div class="card">
+        <h3>Get Character Overview</h3>
+        <div class="desc">Get character info, corporation, alliance, current location, and current ship.</div>
+        <button class="btn" onclick="callAPI(this, 'GET', '/api/character')">Call</button>
+        <div class="result"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Assets -->
   <div class="section">
     <div class="section-header" onclick="toggleSection(this)">

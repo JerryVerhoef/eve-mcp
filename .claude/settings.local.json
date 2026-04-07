@@ -25,7 +25,25 @@
       "Bash(.venv/bin/python3 -c \"\nfrom eve.server import mcp\nprint\\(type\\(mcp\\)\\)\nprint\\([a for a in dir\\(mcp\\) if not a.startswith\\('__'\\)]\\)\n\")",
       "Bash(source .venv/bin/activate)",
       "Bash(python -c \"import fastmcp; import inspect; sig = inspect.signature\\(fastmcp.FastMCP.run\\); print\\(f''FastMCP.run signature: {sig}''\\)\")",
-      "Bash(python -c \"import fastmcp; print\\(fastmcp.__version__\\)\")"
+      "Bash(python -c \"import fastmcp; print\\(fastmcp.__version__\\)\")",
+      "WebFetch(domain:eve.localhost)",
+      "Bash(curl -sk http://eve.localhost/api/skills)",
+      "Bash(python:*)",
+      "Bash(pytest:*)",
+      "Bash(pip show:*)",
+      "Bash(PYTHONPATH=/home/jerry/Development/personal/eve/src pytest tests/test_config.py::test_redis_url_default -v)",
+      "Bash(pip install:*)",
+      "Bash(/home/jerry/Development/personal/eve/.venv/bin/pytest:*)",
+      "Bash(uv run:*)",
+      "Bash(/home/jerry/.local/bin/pytest:*)",
+      "Bash(PYTHONPATH=/home/jerry/Development/personal/eve/src /home/jerry/.local/bin/pytest:*)",
+      "Bash(python3 -m pytest:*)",
+      "Bash(poetry run:*)",
+      "Bash(pip3 install:*)",
+      "Bash(python3:*)",
+      "Bash(grep -n \"get_resolver\\\\|_resolver\" /home/jerry/Development/personal/eve/tests/test_server.py /home/jerry/Development/personal/eve/tests/*.py)",
+      "Bash(docker compose logs:*)",
+      "Bash(docker compose:*)"
     ]
   }
 }
