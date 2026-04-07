@@ -1,4 +1,3 @@
-import asyncio
 import webbrowser
 from contextlib import asynccontextmanager
 
@@ -8,11 +7,10 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, HTMLResponse
 
 from eve.token_manager import get_client, _auth_done
-from eve.esi import assets, character, skills, wallet, mail, market
+from eve.esi import assets, skills, wallet, mail, market
 from eve.esi.names import (
     NameResolver,
     enrich_assets,
-    enrich_character_overview,
     enrich_skills,
     enrich_skill_queue,
     enrich_wallet_transactions,
@@ -65,54 +63,7 @@ mcp = FastMCP("eve", lifespan=lifespan)
 async def get_character_overview() -> dict:
     """Get character info, corporation, alliance, current location, and current ship."""
     client = await get_client()
-    info = await character.get_character_info(client)
-    corp_id = info["corporation_id"]
-    alliance_id = info.get("alliance_id")
-
-    tasks = [
-        character.get_corporation_info(client, corp_id),
-        character.get_location(client),
-        character.get_ship(client),
-    ]
-    if alliance_id:
-        tasks.append(character.get_alliance_info(client, alliance_id))
-
-    results = await asyncio.gather(*tasks)
-    corp, location, ship = results[0], results[1], results[2]
-    alliance = results[3] if alliance_id else None
-
-    loc: dict = {"solar_system_id": location["solar_system_id"]}
-    if "station_id" in location:
-        loc["station_id"] = location["station_id"]
-    if "structure_id" in location:
-        loc["structure_id"] = location["structure_id"]
-
-    assembled = {
-        "character": {
-            "id": client.character_id,
-            "name": info["name"],
-            "security_status": info.get("security_status", 0.0),
-            "title": info.get("title"),
-        },
-        "corporation": {
-            "id": corp_id,
-            "name": corp["name"],
-            "ticker": corp["ticker"],
-            "member_count": corp["member_count"],
-        },
-        "alliance": {
-            "id": alliance_id,
-            "name": alliance["name"],
-            "ticker": alliance["ticker"],
-        } if alliance else None,
-        "location": loc,
-        "ship": {
-            "item_id": ship["ship_item_id"],
-            "name": ship["ship_name"],
-            "type_id": ship["ship_type_id"],
-        },
-    }
-    return await enrich_character_overview(assembled, get_resolver())
+    return await routes.build_character_overview(client, get_resolver())
 
 
 @mcp.tool()

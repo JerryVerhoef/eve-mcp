@@ -34,8 +34,7 @@ async def status(request: Request) -> JSONResponse:
     })
 
 
-async def get_character_overview(request: Request) -> JSONResponse:
-    client = await get_client()
+async def build_character_overview(client, resolver) -> dict:
     info = await character.get_character_info(client)
     corp_id = info["corporation_id"]
     alliance_id = info.get("alliance_id")
@@ -83,7 +82,12 @@ async def get_character_overview(request: Request) -> JSONResponse:
             "type_id": ship["ship_type_id"],
         },
     }
-    return JSONResponse(await enrich_character_overview(assembled, get_resolver()))
+    return await enrich_character_overview(assembled, resolver)
+
+
+async def get_character_overview(request: Request) -> JSONResponse:
+    client = await get_client()
+    return JSONResponse(await build_character_overview(client, get_resolver()))
 
 
 async def get_assets(request: Request) -> JSONResponse:
