@@ -12,6 +12,7 @@ services:
       - private-internal
     labels:
       - "traefik.enable=true"
+      - "traefik.docker.network=local-development_2solar-network"
       - "traefik.http.routers.eve.rule=Host(`eve.localhost`)"
       - "traefik.http.routers.eve.entrypoints=web"
       - "traefik.http.services.eve.loadbalancer.server.port=8000"
