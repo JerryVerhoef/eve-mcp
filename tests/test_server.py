@@ -8,6 +8,7 @@ def test_server_has_expected_tools():
     tools = asyncio.run(mcp.list_tools())
     tool_names = [t.name for t in tools]
     expected = [
+        "get_character_overview",
         "get_assets",
         "get_asset_locations",
         "get_skills",
